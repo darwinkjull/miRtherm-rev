@@ -17,12 +17,15 @@ static void usage(int code = 1) {
       "     [-at at_weight] [-gc gc_weight] [-gt gt_weight]\n"
       "     [-mis mis_weight] [-go gap_open] [-ge gap_elong]\n"
       "     [-energy energy] [-score score] [-loop loopscore]\n"
-      "     [-T temperature] [-noLP] [-noGU] [-noCloseGU]\n\n"
+      "     [-T temperature] [-noLP] [-noGU] [-noCloseGU]\n"
+      "     [-se seed_end] \n\n"
       "   mirnafile and utrfile are miRNA and UTR sequences in FASTA format.\n"
       "   -energy  keep sites with duplex energy <= energy (kcal/mol)\n"
       "   -score   keep sites with alignment score >= score\n"
       "   -loop    keep sites with loop score >= loopscore\n"
-      "   -T       folding temperature in degrees C (default 37)\n";
+      "   -T       folding temperature in degrees C (default 37)\n"
+      "   -se      set the seed end position (must be at least 8, default 8)\n"
+      ;
   std::exit(code);
 }
 
@@ -73,7 +76,11 @@ int main(int argc, char **argv) {
     else if (a == "-noCloseGU") p.no_closing_gu = true;
     else bad(argv[i]);
   }
-  if (files.size() != 2) usage();
+
+  if (files.size() != 2) {
+    std::cerr << "Two input files are required.\n";
+    return 1;
+  }
 
   std::vector<Sequence> mirs, utrs;
   {
@@ -86,6 +93,14 @@ int main(int argc, char **argv) {
     if (!f) { std::cerr << "Cannot open " << files[1] << "\n"; return 1; }
     read_fasta(f, utrs);
   }
+
+  if (p.seed_end < 8) {
+    std::cerr << "Seed end must be at least 8.\n";
+    return 1;
+  }
+
+  const size_t min_len = std::max(9, p.seed_end);
+
   if (mirs.empty() || utrs.empty()) { std::cerr << "No input sequences!\n"; return 1; }
   for (const Sequence &mir : mirs) {
     if (mir.seq.empty()) continue;
@@ -93,15 +108,16 @@ int main(int argc, char **argv) {
       std::cerr << "Non-nucleotide character found in miRNA sequence " << mir.id << "\n";
       return 1;
     }
-    if (mir.seq.length() < 9) {
-      std::cerr << "miRNA sequence " << mir.id << " is too short. Must be between 9 and 56 nucleotides.\n";
+    if (mir.seq.length() < min_len) {
+      std::cerr << "miRNA sequence " << mir.id << " is too short. Must be between " << min_len << " and 56 nucleotides.\n";
       return 1;
     }
     if (mir.seq.length() > 56) {
-      std::cerr << "miRNA sequence " << mir.id << " is too long. Must be between 9 and 56 nucleotides.\n";
+      std::cerr << "miRNA sequence " << mir.id << " is too long. Must be between " << min_len << " and 56 nucleotides.\n";
       return 1;
     }
   }
+
 
   std::ofstream of;
   std::ostream *os = &std::cout;

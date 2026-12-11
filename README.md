@@ -34,7 +34,8 @@ because browsers block Web Workers on `file://` pages.
 
 Options: `-at -gc -gt -mis -go -ge` (alignment weights), `-energy -score
 -loop` (filters), `-T` (temperature in °C, decimals allowed), `-noLP -noGU
--noCloseGU`, `-tab` or `-text`, `-o file`.
+-noCloseGU`, `-se` (seed end: the seed is miRNA nt 1 to N, 8 or more,
+default 8), `-tab` or `-text`, `-o file`.
 
 Output columns (tab format): miRNA, alignment score, duplex energy, start,
 end, sequence alignment, energy alignment, seed score, seed energy, loop
