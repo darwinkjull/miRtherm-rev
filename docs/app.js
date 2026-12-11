@@ -238,6 +238,8 @@ function progress(frac, msg) {
 async function runAll() {
   const mirList = getMirs();
   const utrs = getUtrs();
+  // Same rule as the command line: skip any UTR with a character other than A, C, G or T.
+  const bad = utrs.map((u) => !/^[ACGT]*$/.test(u.seq));
   const { temps, base, threads } = readSettings();
   const names = new Set();
   const mirs = mirList.map((m) => {
@@ -273,9 +275,9 @@ async function runAll() {
         const header = (await pool.post({ type: 'header', cfg })).header;
         const blocks = new Array(utrs.length);
         await Promise.all(chunks.map(async ([a, b]) => {
-          const res = await pool.post({ type: 'scan', cfg, mirs: [{ id: M.id, seq: M.seq }], utrs: utrs.slice(a, b).map((u) => u.seq) });
+          const res = await pool.post({ type: 'scan', cfg, mirs: [{ id: M.id, seq: M.seq }], utrs: utrs.slice(a, b).map((u, j) => (bad[a + j] ? '' : u.seq)) });
           for (let i = a; i < b; i++) {
-            if (res.out[i - a] === null) skipped.add(i);
+            if (bad[i] || res.out[i - a] === null) skipped.add(i);
             blocks[i] = res.out[i - a] || '';
           }
           done++;
@@ -300,8 +302,9 @@ async function runAll() {
   }
   const secs = (performance.now() - t0) / 1000;
   // Note this does not report which are skipped. Leaving for now but may be worth revisiting if becomes an issue - DJ
+  const nSkipped = bad.filter(Boolean).length;
   progress(1, `Done in ${secs > 90 ? (secs / 60).toFixed(1) + ' min' : secs.toFixed(1) + ' s'} on ${threads} thread${threads > 1 ? 's' : ''}.` +
-    (skippedAll ? ` Skipped ${skippedAll} target sequence${skippedAll > 1 ? 's' : ''} with characters other than A, C, G, T or U.` : ''));
+  (skippedAll ? ` Skipped ${nSkipped} target sequence${nSkipped > 1 ? 's' : ''} with characters other than A, C, G, T or U.` : ''));
 }
 
 // Counts for the summary table, taken straight from the per-UTR result blocks.
