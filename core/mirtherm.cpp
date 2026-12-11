@@ -23,7 +23,7 @@ extern int no_closingGU;
 
 namespace mirtherm {
 
-const char *const kVersion = "3.11.12";
+const char *const kVersion = "3.12.0";
 
 namespace {
 

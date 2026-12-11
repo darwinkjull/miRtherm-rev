@@ -260,7 +260,7 @@ async function runAll() {
   state.pool = pool;
   const chunks = chunkUtrs(utrs);
   const total = chunks.length * temps.length * mirs.length;
-  let done = 0, skippedAll = 0;
+  let done = 0;
   const t0 = performance.now();
   progress(0, 'Starting');
   try {
@@ -291,7 +291,6 @@ async function runAll() {
       }
       M.stats = statsOf(blocksByTemp);
       M.status = 'done';
-      skippedAll += skipped.size;
       renderBatch();
       if (!state.detail) openMir(mi, false);
     }
@@ -304,7 +303,7 @@ async function runAll() {
   // Note this does not report which are skipped. Leaving for now but may be worth revisiting if becomes an issue - DJ
   const nSkipped = bad.filter(Boolean).length;
   progress(1, `Done in ${secs > 90 ? (secs / 60).toFixed(1) + ' min' : secs.toFixed(1) + ' s'} on ${threads} thread${threads > 1 ? 's' : ''}.` +
-  (skippedAll ? ` Skipped ${nSkipped} target sequence${nSkipped > 1 ? 's' : ''} with characters other than A, C, G, T or U.` : ''));
+  (nSkipped ? ` Skipped ${nSkipped} target sequence${nSkipped > 1 ? 's' : ''} with characters other than A, C, G, T or U.` : ''));
 }
 
 // Counts for the summary table, taken straight from the per-UTR result blocks.
