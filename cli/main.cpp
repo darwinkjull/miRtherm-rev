@@ -31,6 +31,16 @@ static void bad(const char *a) {
   usage();
 }
 
+static double number(const char *s, const char *opt) {
+  char *end;
+  double val = std::strtod(s, &end);
+  if (end == s || *end != '\0') {
+    std::cerr << "Invalid number for option " << opt << ": " << s << "\n";
+    usage();
+  }
+  return val;
+}
+
 int main(int argc, char **argv) {
   Params p;
   std::vector<std::string> files;
@@ -47,17 +57,17 @@ int main(int argc, char **argv) {
     else if (a == "-o") outfile = need();
     else if (a == "-tab") p.format = 'g';
     else if (a == "-text") p.format = 't';
-    else if (a == "-at") p.at_weight = (int)std::strtol(need(), nullptr, 10);
-    else if (a == "-gc") p.gc_weight = (int)std::strtol(need(), nullptr, 10);
-    else if (a == "-gt") p.gt_weight = (int)std::strtol(need(), nullptr, 10);
-    else if (a == "-mis") p.mis_weight = (int)std::strtol(need(), nullptr, 10);
-    else if (a == "-go") p.gap_open = (int)std::strtol(need(), nullptr, 10);
-    else if (a == "-ge") p.gap_ext = (int)std::strtol(need(), nullptr, 10);
-    else if (a == "-se") p.seed_end = (int)std::strtol(need(), nullptr, 10);
-    else if (a == "-energy") p.filter_energy = (float)std::strtod(need(), nullptr);
-    else if (a == "-score") p.filter_score = (int)std::strtol(need(), nullptr, 10);
-    else if (a == "-loop") p.filter_loop = (float)std::strtod(need(), nullptr);
-    else if (a == "-T") p.temperature = std::strtod(need(), nullptr);
+    else if (a == "-at") p.at_weight = (int)number(need(), "-at");
+    else if (a == "-gc") p.gc_weight = (int)number(need(), "-gc");
+    else if (a == "-gt") p.gt_weight = (int)number(need(), "-gt");
+    else if (a == "-mis") p.mis_weight = (int)number(need(), "-mis");
+    else if (a == "-go") p.gap_open = (int)number(need(), "-go");
+    else if (a == "-ge") p.gap_ext = (int)number(need(), "-ge");
+    else if (a == "-se") p.seed_end = (int)number(need(), "-se");
+    else if (a == "-energy") p.filter_energy = (float)number(need(), "-energy");
+    else if (a == "-score") p.filter_score = (int)number(need(), "-score");
+    else if (a == "-loop") p.filter_loop = (float)number(need(), "-loop");
+    else if (a == "-T") p.temperature = number(need(), "-T");
     else if (a == "-noLP") p.no_lonely_pairs = true;
     else if (a == "-noGU") p.no_gu = true;
     else if (a == "-noCloseGU") p.no_closing_gu = true;
@@ -103,7 +113,7 @@ int main(int argc, char **argv) {
   }
   if (!run(mirs, utrs, p, *os)) {
     os->flush();
-    std::cerr << "Not a nucleotide!" << std::endl;
+    std::cerr << "Internal error while scanning" << std::endl;
     return 1;
   }
   if (!outfile.empty()) std::cerr << "Store successfully." << std::endl;
