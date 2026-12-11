@@ -62,6 +62,14 @@ output file, byte for byte:
 
 The command line and WebAssembly builds give identical output.
 
+`tests/alphabet.sh` runs the program and checks that targets are handled the
+same way regardless of being written in lowercase or with 'U' and/or 'T' 
+nucleotides. It runs with its own data in `tests/data` and prints 'ok' or
+'FAIL' for each sequence:
+
+    make && tests/alphabet.sh 
+
+
 ## Building the WebAssembly files
 
     make wasm        # needs Emscripten; writes docs/mirtherm_wasm.js and .wasm
