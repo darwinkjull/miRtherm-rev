@@ -43,7 +43,7 @@ int main(int argc, char **argv) {
     };
     if (a.empty() || a[0] != '-') files.push_back(a);
     else if (a == "-h" || a == "--help") usage();
-    else if (a == "--version") { std::cerr << "mirtherm :: " << kVersion << std::endl; return 1; }
+    else if (a == "--version") { std::cout << "mirtherm :: " << kVersion << std::endl; return 0; }
     else if (a == "-o") outfile = need();
     else if (a == "-tab") p.format = 'g';
     else if (a == "-text") p.format = 't';
