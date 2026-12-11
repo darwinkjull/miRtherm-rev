@@ -614,6 +614,9 @@ void read_fasta(std::istream &in, std::vector<Sequence> &out) {
       s.seq += line;
     }
     for (char &ch : s.seq) ch = (char)std::toupper((unsigned char)ch);
+    for (char &ch : s.seq) {
+      if (ch == 'U') ch = 'T';  // converting U to T will ensure consistency in matching between seed patterns and input targets.
+    }
     out.push_back(s);
   }
 }
