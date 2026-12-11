@@ -534,7 +534,7 @@ int Scanner::scan_impl(const Sequence &utr, const Sequence &mir,
   Result r;
   r.utrid = utr.id;
   r.mirid = mir.id;
-  for (size_t i = 0; i < u.size(); ++i) {
+  for (size_t i = 0; i <= u.size(); ++i) { // Adjusted stop condition to reflect 1-based numbering scheme.
     if (hit[i] <= 0) continue;
     std::string sub;
     if ((int)i >= kWindow)
