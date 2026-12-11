@@ -103,6 +103,9 @@ class Scanner {
 // sequences are upper-cased, text after a '\r' is dropped).
 void read_fasta(std::istream &in, std::vector<Sequence> &out);
 
+// Check if a sequence contains only valid nucleotide characters after upper-casing and U -> T conversion (A, C, G, T).
+bool is_clean(const std::string &seq);
+
 // Whole run, written as the command line tool prints it. Returns
 // false if it stopped on a non-nucleotide character.
 bool run(const std::vector<Sequence> &mirs, const std::vector<Sequence> &utrs,

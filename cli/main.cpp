@@ -77,6 +77,21 @@ int main(int argc, char **argv) {
     read_fasta(f, utrs);
   }
   if (mirs.empty() || utrs.empty()) { std::cerr << "No input sequences!\n"; return 1; }
+  for (const Sequence &mir : mirs) {
+    if (mir.seq.empty()) continue;
+    if (!is_clean(mir.seq)) {
+      std::cerr << "Non-nucleotide character found in miRNA sequence " << mir.id << "\n";
+      return 1;
+    }
+    if (mir.seq.length() < 9) {
+      std::cerr << "miRNA sequence " << mir.id << " is too short. Must be between 9 and 56 nucleotides.\n";
+      return 1;
+    }
+    if (mir.seq.length() > 56) {
+      std::cerr << "miRNA sequence " << mir.id << " is too long. Must be between 9 and 56 nucleotides.\n";
+      return 1;
+    }
+  }
 
   std::ofstream of;
   std::ostream *os = &std::cout;

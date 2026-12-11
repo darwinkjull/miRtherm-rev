@@ -651,11 +651,6 @@ bool run(const std::vector<Sequence> &mirs, const std::vector<Sequence> &utrs, c
       else {
         for (const Sequence &mir : mirs) {
           if (mir.seq.empty()) continue;
-          if (!is_clean(mir.seq)) {
-            std::cerr << "Non-nucleotide character found in miRNA sequence " << mir.id << "\n";
-            continue;  // skip sequences with non-nucleotide characters
-          }
-
           if (p.format == 't') os << bar << "\n" << mir.id << " " << utr.id << "\n";
           int n = sc.scan(utr, mir, [&](const Result &r) { sc.write(os, r); });
           if (n < 0) return false;  // non-nucleotide character
