@@ -35,6 +35,10 @@ function parseFasta(text) {
     }
   }
   for (const s of out) s.seq = s.seq.toUpperCase();
+  for (const s of out) {
+    // converting U to T will ensure consistency in matching between seed patterns and input targets.
+    s.seq = s.seq.replaceAll('U', 'T');
+  }
   return out;
 }
 
