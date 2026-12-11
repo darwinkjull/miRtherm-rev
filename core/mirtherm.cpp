@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cstring>
 #include <istream>
+#include <cctype>
+#include <iostream>
 
 extern "C" {
 // Bundled ViennaRNA 1.5 (see core/vienna).
@@ -617,8 +619,20 @@ void read_fasta(std::istream &in, std::vector<Sequence> &out) {
     for (char &ch : s.seq) {
       if (ch == 'U') ch = 'T';  // converting U to T will ensure consistency in matching between seed patterns and input targets.
     }
+    // remove spaces from the sequence
+    s.seq.erase(std::remove_if(s.seq.begin(), s.seq.end(), [](char ch) { return std::isspace((unsigned char)ch); }), s.seq.end());
     out.push_back(s);
   }
+}
+
+bool is_clean(const std::string &seq)
+{
+  for (const char &ch : seq) {
+    if (ch != 'A' && ch != 'C' && ch != 'G' && ch != 'T') {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool run(const std::vector<Sequence> &mirs, const std::vector<Sequence> &utrs, const Params &p,
@@ -630,13 +644,24 @@ bool run(const std::vector<Sequence> &mirs, const std::vector<Sequence> &utrs, c
     const Sequence &utr = utrs[ui];
     os << utr.id << "\n";
     if (!utr.seq.empty()) {
-      for (const Sequence &mir : mirs) {
-        if (mir.seq.empty()) continue;
-        if (p.format == 't') os << bar << "\n" << mir.id << " " << utr.id << "\n";
-        int n = sc.scan(utr, mir, [&](const Result &r) { sc.write(os, r); });
-        if (n < 0) return false;  // non-nucleotide character
-        if (p.format == 't')
-          os << "<" << utr.id << ">" << mir.id << ": " << n << " targets sites\n" << bar << "\n\n";
+      const bool clean = is_clean(utr.seq);
+      if (!clean) {
+        std::cerr << "Non-nucleotide character found in UTR sequence " << utr.id << "\n";
+      } 
+      else {
+        for (const Sequence &mir : mirs) {
+          if (mir.seq.empty()) continue;
+          if (!is_clean(mir.seq)) {
+            std::cerr << "Non-nucleotide character found in miRNA sequence " << mir.id << "\n";
+            continue;  // skip sequences with non-nucleotide characters
+          }
+
+          if (p.format == 't') os << bar << "\n" << mir.id << " " << utr.id << "\n";
+          int n = sc.scan(utr, mir, [&](const Result &r) { sc.write(os, r); });
+          if (n < 0) return false;  // non-nucleotide character
+          if (p.format == 't')
+            os << "<" << utr.id << ">" << mir.id << ": " << n << " targets sites\n" << bar << "\n\n";
+        }
       }
     }
     if (ui + 1 < utrs.size()) os << "\n";  // blank line between UTRs, none after the last
