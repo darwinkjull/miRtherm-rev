@@ -56,12 +56,35 @@ score, dot-bracket structure.
 
 ## Testing
 
+Run every test with:
+
+    make && make test
+
+This needs Node.js for the WebAssembly check. The same tests run on GitHub
+on every push (`.github/workflows/tests.yml`). The individual tests:
+
+* `tests/alphabet.sh`: targets written with T, U, lowercase or a mix give the
+  same site (details below).
+* `tests/edge_cases.sh`: a site ending on a UTR's last nucleotide is found; a
+  UTR with an invalid character is skipped with a warning and the run carries
+  on; bad miRNAs, bad option values and a wrong number of files stop with an
+  error; `-h` and `--version` exit with 0.
+* `tests/regression.sh`: reruns miR-956-3p on the 400 example UTRs at 15, 25
+  and 37 °C and compares with the reference outputs in `tests/data/ref`
+  (see the README there for when and how they were made). After a change that
+  is meant to alter results, run `tests/regression.sh --update` and review the
+  diff.
+* `tests/wasm_match.js`: checks that the committed WebAssembly files give the
+  same output as the command line program. It fails if the C++ changed
+  without `make wasm`.
+
 `tests/compare.sh` runs the program and compares the result with a reference
 output file, byte for byte:
 
     tests/compare.sh mirna.fa utrs.fasta reference.txt -energy -20 -T 25
 
-The command line and WebAssembly builds give identical output.
+The command line and WebAssembly builds are checked to give identical
+output by `tests/wasm_match.js`.
 
 `tests/alphabet.sh` runs the program and checks that targets are handled the
 same way regardless of being written in lowercase or with 'U' and/or 'T' 

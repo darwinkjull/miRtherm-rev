@@ -24,3 +24,7 @@ docs/mirtherm_wasm.js: wasm/wrapper.cpp core/mirtherm.cpp core/mirtherm.h $(VSRC
 	  -s EXPORTED_FUNCTIONS='["_mt_configure","_mt_header","_mt_scan","_malloc","_free"]' \
 	  -s EXPORTED_RUNTIME_METHODS='["cwrap","UTF8ToString"]'
 	rm -f cofold.o params.o energy_par.o fold_vars.o utils.o globals.o
+
+# Run every test (needs node for the WebAssembly check)
+test: mirtherm
+	sh tests/run_all.sh
