@@ -181,6 +181,7 @@ function makePool(n) {
       job.resolve(e.data);
       pump();
     };
+    // This error may not be caught by the async function. Worth revisiting if it becomes an issue - DJ.
     w.onerror = (e) => {
       const err = new Error(e.message || 'A worker failed to start.');
       for (const j of pending.values()) j.reject(err);
@@ -298,6 +299,7 @@ async function runAll() {
     renderBatch();
   }
   const secs = (performance.now() - t0) / 1000;
+  // Note this does not report which are skipped. Leaving for now but may be worth revisiting if becomes an issue - DJ
   progress(1, `Done in ${secs > 90 ? (secs / 60).toFixed(1) + ' min' : secs.toFixed(1) + ' s'} on ${threads} thread${threads > 1 ? 's' : ''}.` +
     (skippedAll ? ` Skipped ${skippedAll} target sequence${skippedAll > 1 ? 's' : ''} with characters other than A, C, G, T or U.` : ''));
 }
@@ -461,12 +463,14 @@ function renderBatch() {
   const tbl = $('batchtable');
   tbl.querySelector('thead').innerHTML = '<tr>' + cols.map((c) => `<th scope="col"${c.text ? ' class="t"' : ''}>${esc(c.label)}</th>`).join('') + '</tr>';
   const words = { queued: 'waiting', running: 'running', stopped: 'stopped', failed: 'failed' };
-  tbl.querySelector('tbody').innerHTML = mirs.map((M, i) => {
-    if (M.status !== 'done')
-      return `<tr class="wait"><td class="t">${esc(M.name)}</td><td class="t" colspan="${cols.length - 1}">${words[M.status]}</td></tr>`;
-    return `<tr data-mi="${i}"${state.detail && state.detail.mi === i ? ' class="sel"' : ''}>` +
-      cols.map((c) => `<td${c.text ? ' class="t"' : ''}>${c.text ? esc(c.get(M)) : c.get(M).toLocaleString()}</td>`).join('') + '</tr>';
-  }).join('');
+  keepFocus(tbl.querySelector('tbody'), 'data-mi', (tbody) => {
+    tbody.innerHTML = mirs.map((M, i) => {
+      if (M.status !== 'done')
+        return `<tr class="wait"><td class="t">${esc(M.name)}</td><td class="t" colspan="${cols.length - 1}">${words[M.status]}</td></tr>`;
+      return `<tr data-mi="${i}" tabindex="0"${state.detail && state.detail.mi === i ? ' class="sel"' : ''}>` +
+        cols.map((c) => `<td${c.text ? ' class="t"' : ''}>${c.text ? esc(c.get(M)) : c.get(M).toLocaleString()}</td>`).join('') + '</tr>';
+    }).join('');
+  });
   const nd = mirs.filter((M) => M.status === 'done').length;
   $('batchcount').textContent = `${nd} of ${mirs.length} finished`;
   $('zip').disabled = $('sumcsv').disabled = nd === 0;
@@ -520,7 +524,7 @@ function renderResults(scroll) {
     { k: 'score', label: 'Alignment score', get: (r) => r.score },
   ];
   $('sites').querySelector('thead').innerHTML = '<tr>' + state.cols.map((c) =>
-    `<th scope="col" data-k="${c.k}"${c.text ? ' class="t"' : ''}>${esc(c.label)}</th>`).join('') + '</tr>';
+    `<th scope="col" data-k="${c.k}" tabindex="0"${c.text ? ' class="t"' : ''}>${esc(c.label)}</th>`).join('') + '</tr>';
   state.view = { rows: [], page: 0, sort: 'e0', dir: 1, sel: null, bin: null };
   $('search').value = '';
   $('detail').hidden = true;
@@ -547,7 +551,7 @@ function drawLanes() {
   const laneW = 190, axisW = 46, headH = 26, padB = 22;
   const W = axisW + n * laneW, H = headH + nb * rowH + padB;
   const step = nb > 30 ? 10 : 5;
-  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Histograms of duplex energy at each temperature">`;
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Histograms of duplex energy at each temperature">`;
   for (let e = top; e >= bottom; e--) {
     if (e % step) continue;
     const y = headH + (top - e) * rowH;
@@ -563,7 +567,8 @@ function drawLanes() {
       if (!c) continue;
       const w = Math.max(2, c / max * (laneW - 34)), y = headH + b * rowH;
       const r = Math.min(4, (rowH - gap) / 2);
-      s += `<rect class="hit" x="${x0}" y="${y}" width="${laneW - 6}" height="${rowH}" data-t="${i}" data-b="${b}" data-c="${c}"/>` +
+      const label = `${c.toLocaleString()} sites at ${deg(T)}, ${minus(top - b - 1)} to ${minus(top - b)} kcal/mol`;
+      s += `<rect class="hit" x="${x0}" y="${y}" width="${laneW - 6}" height="${rowH}" data-t="${i}" data-b="${b}" data-c="${c}" tabindex="0" role="button" aria-label="${label}"/>` +
         `<path class="bar" data-key="${i}:${b}" fill="${col}" d="M${x0 + 1},${y + gap / 2}h${w - r}a${r},${r} 0 0 1 ${r},${r}v${rowH - gap - 2 * r}a${r},${r} 0 0 1 ${-r},${r}h${-(w - r)}z"/>`;
     }
     s += `<text x="${x0 + 6}" y="${H - 5}">most in one bin: ${Math.max(...counts[i]).toLocaleString()}</text>`;
@@ -615,17 +620,19 @@ function renderPage() {
   const v = state.view, n = state.run.temps.length;
   const span = state.bins ? Math.max(1, state.bins.nb) : 1;
   const slice = v.rows.slice(v.page * PAGE, (v.page + 1) * PAGE);
-  $('sites').querySelector('tbody').innerHTML = slice.map((r, i) =>
-    `<tr data-i="${v.page * PAGE + i}"${r === v.sel ? ' class="sel"' : ''}>` + state.cols.map((c) => {
-      const val = c.get(r);
-      if (val === null) return '<td class="none">not found</td>';
-      if (c.energy !== undefined) {
-        // small bar under the number: how far below the weakest site
-        const w = Math.max(4, Math.min(100, (state.bins.top - val) / span * 100));
-        return `<td class="e">${minus(val)}<i style="width:calc(${w}% - 1.8rem);background:${tempColor(c.energy, n)}"></i></td>`;
-      }
-      return `<td${c.text ? ' class="t"' : ''}>${esc(c.text ? val : minus(val))}</td>`;
-    }).join('') + '</tr>').join('');
+  keepFocus($('sites').querySelector('tbody'), 'data-i', (tbody) => {
+    tbody.innerHTML = slice.map((r, i) =>
+      `<tr data-i="${v.page * PAGE + i}" tabindex="0"${r === v.sel ? ' class="sel"' : ''}>` + state.cols.map((c) => {
+        const val = c.get(r);
+        if (val === null) return '<td class="none">not found</td>';
+        if (c.energy !== undefined) {
+          // small bar under the number: how far below the weakest site
+          const w = Math.max(4, Math.min(100, (state.bins.top - val) / span * 100));
+          return `<td class="e">${minus(val)}<i style="width:calc(${w}% - 1.8rem);background:${tempColor(c.energy, n)}"></i></td>`;
+        }
+        return `<td${c.text ? ' class="t"' : ''}>${esc(c.text ? val : minus(val))}</td>`;
+      }).join('') + '</tr>').join('');
+  });
   const pages = Math.max(1, Math.ceil(v.rows.length / PAGE));
   $('count').textContent = `${v.rows.length.toLocaleString()} site${v.rows.length === 1 ? '' : 's'}`;
   $('pageinfo').textContent = `Page ${v.page + 1} of ${pages.toLocaleString()}`;
@@ -701,6 +708,31 @@ function csvOf(rows) {
     lines.push(cells.join(','));
   }
   return lines.join('\n') + '\n';
+}
+
+// ---------- keyboard access ----------
+
+// Table rows, sortable column headers and histogram bars respond to clicks.
+// These make them usable from the keyboard as well: Tab reaches them
+// (tabindex="0" where they are drawn) and Enter or Space acts as a click.
+function clickOnKey(container) {
+  container.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (!e.target.matches('[tabindex="0"]')) return;
+    e.preventDefault();  // stop Space from scrolling the page
+    e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+}
+
+// Redrawing a table body replaces its rows, which would drop keyboard focus.
+// Put focus back on the row with the same key after drawing.
+function keepFocus(tbody, attr, draw) {
+  const a = document.activeElement;
+  const key = a && a.parentNode === tbody ? a.getAttribute(attr) : null;
+  draw(tbody);
+  if (key === null) return;
+  const row = tbody.querySelector(`tr[${attr}="${key}"]`);
+  if (row) row.focus({ preventScroll: true });
 }
 
 // ---------- events ----------
@@ -781,6 +813,10 @@ $('tally').addEventListener('click', async (e) => {
   const f = state.run.mirs[state.detail.mi].files[+ti];
   download(f.name, await unpackFile(f));
 });
+
+clickOnKey($('batchtable').querySelector('tbody'));
+clickOnKey($('sites'));
+clickOnKey($('lanes'));
 
 $('batchtable').querySelector('tbody').addEventListener('click', (e) => {
   const tr = e.target.closest('tr[data-mi]');

@@ -141,6 +141,8 @@ main button:disabled { opacity: 0.4; cursor: default; background: transparent; c
 .lanes .hit { fill: transparent; cursor: pointer; }
 .lanes .bar { pointer-events: none; }
 .lanes .hit:hover + .bar, .lanes .bar.on { stroke: var(--ink); stroke-width: 1.5; }
+.lanes .hit:focus-visible { outline: none; }
+.lanes .hit:focus-visible + .bar { stroke: var(--cold); stroke-width: 3; }
 
 .tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--sheet); font-size: 0.85rem; padding: 0.35rem 0.6rem; max-width: 18rem; }
 .tip b { font-variant-numeric: tabular-nums; }
@@ -164,6 +166,7 @@ table.sites { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-va
 .sites tbody tr { cursor: pointer; border-top: 1px solid #e3e6e1; }
 .sites tbody tr:hover { background: #eef0ec; }
 .sites tbody tr.sel { background: var(--ink); color: var(--sheet); }
+.sites tbody tr:focus-visible, .sites th:focus-visible { outline-offset: -3px; }
 .sites td.none { color: #a7a2b1; }
 .sites td.e { position: relative; }
 .sites td.e i { position: absolute; left: 0.9rem; bottom: 0.3rem; height: 3px; border-radius: 0 2px 2px 0; }
