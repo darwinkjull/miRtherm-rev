@@ -10,7 +10,7 @@
 
 using namespace mirtherm;
 
-static void usage() {
+static void usage(int code = 1) {
   std::cerr <<
       "Usage: \n\n"
       "mirtherm mirnafile utrfile [-o outfile] [-tab|-text]\n"
@@ -23,7 +23,7 @@ static void usage() {
       "   -score   keep sites with alignment score >= score\n"
       "   -loop    keep sites with loop score >= loopscore\n"
       "   -T       folding temperature in degrees C (default 37)\n";
-  std::exit(1);
+  std::exit(code);
 }
 
 static void bad(const char *a) {
@@ -52,7 +52,7 @@ int main(int argc, char **argv) {
       return argv[++i];
     };
     if (a.empty() || a[0] != '-') files.push_back(a);
-    else if (a == "-h" || a == "--help") { usage(); std::exit(0); }
+    else if (a == "-h" || a == "--help") {usage(0);}
     else if (a == "--version") { std::cout << "mirtherm :: " << kVersion << std::endl; return 0; }
     else if (a == "-o") outfile = need();
     else if (a == "-tab") p.format = 'g';
